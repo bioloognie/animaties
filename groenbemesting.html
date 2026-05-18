@@ -1,0 +1,754 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Groenbemesting & Bodemvruchtbaarheid</title>
+
+<style>
+*{
+    box-sizing:border-box;
+}
+
+body{
+    margin:0;
+    font-family:Arial, Helvetica, sans-serif;
+    background:#f4f4f4;
+    color:#222;
+}
+
+h1,h2,h3{
+    margin-top:0;
+}
+
+.container{
+    max-width:1200px;
+    margin:auto;
+    padding:20px;
+}
+
+.top{
+    display:grid;
+    grid-template-columns:1.2fr 1fr;
+    gap:20px;
+}
+
+.card{
+    background:white;
+    border-radius:16px;
+    padding:18px;
+    box-shadow:0 4px 12px rgba(0,0,0,0.08);
+}
+
+.field{
+    width:100%;
+    height:380px;
+    border-radius:18px;
+    overflow:hidden;
+    border:2px solid #d8d8d8;
+    position:relative;
+    background:#a7d7ff;
+}
+
+.sky{
+    position:absolute;
+    top:0;
+    left:0;
+    width:100%;
+    height:42%;
+    background:linear-gradient(#9fd6ff,#cfeaff);
+}
+
+.sun{
+    position:absolute;
+    width:70px;
+    height:70px;
+    border-radius:50%;
+    background:#ffe08a;
+    top:22px;
+    right:40px;
+    opacity:0.9;
+}
+
+.soil{
+    position:absolute;
+    bottom:0;
+    left:0;
+    width:100%;
+    height:58%;
+    background:linear-gradient(#7d5a3a,#5c3f28);
+}
+
+.plants{
+    position:absolute;
+    bottom:36%;
+    left:0;
+    width:100%;
+    height:160px;
+    display:flex;
+    justify-content:space-evenly;
+    align-items:flex-end;
+    padding:0 20px;
+}
+
+.meter{
+    margin-bottom:18px;
+}
+
+.meter-title{
+    font-weight:bold;
+    margin-bottom:6px;
+}
+
+.bar-wrap{
+    width:100%;
+    height:24px;
+    background:#ddd;
+    border-radius:20px;
+    overflow:hidden;
+}
+
+.bar{
+    height:100%;
+    background:#8b8b8b;
+    transition:width 0.5s;
+}
+
+.controls{
+    margin-top:20px;
+}
+
+select, button{
+    width:100%;
+    padding:12px;
+    border-radius:10px;
+    border:1px solid #999;
+    font-size:16px;
+    background:#efefef;
+    color:#222;
+}
+
+button{
+    cursor:pointer;
+    margin-top:12px;
+}
+
+button:hover{
+    background:#e0e0e0;
+}
+
+.feedback{
+    margin-top:18px;
+    padding:14px;
+    border-radius:12px;
+    background:#f0f0f0;
+    min-height:120px;
+    line-height:1.5;
+}
+
+.graph{
+    display:flex;
+    align-items:flex-end;
+    gap:12px;
+    height:240px;
+    margin-top:20px;
+    padding:12px;
+    background:#fafafa;
+    border-radius:14px;
+    border:1px solid #ddd;
+}
+
+.graph-col{
+    flex:1;
+    display:flex;
+    flex-direction:column;
+    align-items:center;
+    justify-content:flex-end;
+    height:100%;
+}
+
+.graph-bar{
+    width:100%;
+    max-width:60px;
+    background:#8a8a8a;
+    border-radius:8px 8px 0 0;
+    transition:0.5s;
+}
+
+.graph-label{
+    margin-top:8px;
+    font-size:14px;
+}
+
+.year-box{
+    margin-bottom:18px;
+    font-size:20px;
+    font-weight:bold;
+}
+
+.summary{
+    margin-top:20px;
+    padding:18px;
+    background:#f6f6f6;
+    border-radius:14px;
+}
+
+.hidden{
+    display:none;
+}
+
+.info-box{
+    margin:8px 0 12px 0;
+    padding:10px;
+    background:#f4f4f4;
+    border-radius:10px;
+    font-size:14px;
+    line-height:1.4;
+}
+
+@media(max-width:900px){
+    .top{
+        grid-template-columns:1fr;
+    }
+}
+</style>
+</head>
+
+<body>
+
+<div class="container">
+
+    <h1>Groenbemesting & Bodemvruchtbaarheid</h1>
+
+    <div class="top">
+
+        <div class="card">
+
+            <div class="field">
+
+                <div class="sky"></div>
+                <div class="sun"></div>
+                <div class="soil"></div>
+
+                <div class="plants" id="plants"></div>
+
+            </div>
+
+            <div class="graph" id="graph"></div>
+
+        </div>
+
+        <div class="card">
+
+            <div class="year-box" id="yearBox">
+                Jaar 1 van 6
+            </div>
+
+            <div class="meter">
+                <div class="meter-title">Bodem-N</div>
+                <div class="bar-wrap">
+                    <div class="bar" id="nBar"></div>
+                </div>
+                <div id="nText"></div>
+            </div>
+
+            <div class="meter">
+                <div class="meter-title">Verwachte oogst</div>
+                <div class="bar-wrap">
+                    <div class="bar" id="yieldBar"></div>
+                </div>
+                <div id="yieldText"></div>
+            </div>
+
+            <div class="meter">
+                <div class="meter-title">Bodemgezondheid</div>
+                <div class="bar-wrap">
+                    <div class="bar" id="healthBar"></div>
+                </div>
+                <div id="healthText"></div>
+            </div>
+
+            <div class="controls">
+
+                <label>
+                    <strong>1. Kies wat je dit jaar verbouwt</strong>
+                </label>
+
+                <select id="cropSelect">
+                    <option value="hoofgewas">Hoofdgewas (graan/aardappel)</option>
+                    <option value="vlinder">Vlinderbloemigen (klaver/luzerne)</option>
+                    <option value="gras">Grassen/granen (rogge)</option>
+                    <option value="niets">Niets doen</option>
+                </select>
+
+                <br><br>
+
+                <label>
+                    <strong>2. Wat gebeurt er met het gewas aan het einde van het seizoen?</strong>
+                </label>
+
+                <div class="info-box" id="actionInfo"></div>
+
+                <select id="actionSelect"></select>
+
+                <button id="playBtn">Voer jaar uit</button>
+
+            </div>
+
+            <div class="feedback" id="feedback">
+                Kies een teelt en een eindactie.
+            </div>
+
+            <div class="summary hidden" id="summary"></div>
+
+        </div>
+
+    </div>
+
+</div>
+
+<script>
+
+let year = 1;
+
+let bodemN = 100;
+let bodemHealth = 100;
+
+let history = [];
+
+const plantsDiv = document.getElementById("plants");
+const cropSelect = document.getElementById("cropSelect");
+const actionSelect = document.getElementById("actionSelect");
+
+cropSelect.addEventListener("change", updateActionVisibility);
+
+function clamp(v,min,max){
+    return Math.max(min,Math.min(max,v));
+}
+
+function expectedYield(){
+    return Math.min(
+        100,
+        Math.round(
+            (
+                Math.min(bodemN/100,1)*0.7 +
+                Math.min(bodemHealth/100,1)*0.3
+            )*100
+        )
+    );
+}
+
+function updateMeters(){
+
+    const yieldValue = expectedYield();
+
+    document.getElementById("nBar").style.width =
+        clamp(bodemN,0,150)/1.5 + "%";
+
+    document.getElementById("healthBar").style.width =
+        clamp(bodemHealth,0,150)/1.5 + "%";
+
+    document.getElementById("yieldBar").style.width =
+        yieldValue + "%";
+
+    document.getElementById("nText").innerText =
+        Math.round(bodemN);
+
+    document.getElementById("healthText").innerText =
+        Math.round(bodemHealth) + "%";
+
+    document.getElementById("yieldText").innerText =
+        yieldValue + "%";
+}
+
+function updateActionVisibility(){
+
+    const crop = cropSelect.value;
+    const info = document.getElementById("actionInfo");
+
+    if(crop === "hoofgewas"){
+
+        info.innerHTML = `
+        Bij een hoofdgewas kun je de oogst meenemen,
+        alleen stoppels en wortels onderploegen,
+        of de hele plant onderwerken als groenbemesting.
+        `;
+
+        actionSelect.innerHTML = `
+            <option value="oogst_rest">Oogsten + resten onderploegen</option>
+            <option value="afvoeren">Alles afvoeren</option>
+            <option value="volledig_onderploegen">Volledig onderploegen (geen oogst)</option>
+            <option value="niets">Niets doen</option>
+        `;
+    }
+
+    if(crop === "vlinder"){
+
+        info.innerHTML = `
+        Vlinderbloemigen worden vaak gebruikt als groenbemester.
+        Rhizobium-bacteriën in wortelknolletjes leggen stikstof vast.
+        `;
+
+        actionSelect.innerHTML = `
+            <option value="volledig_onderploegen">Volledig onderploegen (groenbemesting)</option>
+            <option value="afvoeren">Alles afvoeren</option>
+            <option value="niets">Niets doen</option>
+        `;
+    }
+
+    if(crop === "gras"){
+
+        info.innerHTML = `
+        Grassen zoals rogge verbeteren vooral de bodemstructuur.
+        Ze leggen geen stikstof vast.
+        `;
+
+        actionSelect.innerHTML = `
+            <option value="volledig_onderploegen">Volledig onderploegen</option>
+            <option value="afvoeren">Alles afvoeren</option>
+            <option value="niets">Niets doen</option>
+        `;
+    }
+
+    if(crop === "niets"){
+
+        info.innerHTML = `
+        Een kale akker raakt sneller voedingsstoffen kwijt
+        en de bodemstructuur verslechtert.
+        `;
+
+        actionSelect.innerHTML = `
+            <option value="niets">Niets doen</option>
+        `;
+    }
+
+    drawPlants(crop);
+}
+
+function drawPlants(type){
+
+    plantsDiv.innerHTML = "";
+
+    if(type === "hoofgewas"){
+
+        for(let i=0;i<10;i++){
+
+            const plant = document.createElement("div");
+
+            plant.innerHTML = `
+            <svg width="36" height="130">
+                <line x1="18" y1="130" x2="18" y2="35" stroke="#4b7a35" stroke-width="4"/>
+                <line x1="18" y1="70" x2="8" y2="55" stroke="#4b7a35" stroke-width="3"/>
+                <line x1="18" y1="90" x2="28" y2="75" stroke="#4b7a35" stroke-width="3"/>
+                <ellipse cx="18" cy="20" rx="8" ry="18" fill="#d9c27a"/>
+            </svg>
+            `;
+
+            plantsDiv.appendChild(plant);
+        }
+    }
+
+    else if(type === "vlinder"){
+
+        for(let i=0;i<14;i++){
+
+            const plant = document.createElement("div");
+
+            plant.innerHTML = `
+            <svg width="32" height="110">
+                <line x1="16" y1="110" x2="16" y2="55" stroke="#3d7f39" stroke-width="3"/>
+                <circle cx="10" cy="50" r="8" fill="#5cae5c"/>
+                <circle cx="22" cy="50" r="8" fill="#5cae5c"/>
+                <circle cx="16" cy="40" r="8" fill="#5cae5c"/>
+                <circle cx="16" cy="64" r="5" fill="#b48bd4"/>
+            </svg>
+            `;
+
+            plantsDiv.appendChild(plant);
+        }
+    }
+
+    else if(type === "gras"){
+
+        for(let i=0;i<18;i++){
+
+            const plant = document.createElement("div");
+
+            plant.innerHTML = `
+            <svg width="18" height="120">
+                <line x1="9" y1="120" x2="2" y2="30" stroke="#4f8f3a" stroke-width="3"/>
+                <line x1="9" y1="120" x2="9" y2="20" stroke="#4f8f3a" stroke-width="3"/>
+                <line x1="9" y1="120" x2="16" y2="35" stroke="#4f8f3a" stroke-width="3"/>
+            </svg>
+            `;
+
+            plantsDiv.appendChild(plant);
+        }
+    }
+
+    else{
+
+        plantsDiv.innerHTML = `
+        <div style="color:#eee;font-size:20px;margin-bottom:40px;">
+            Kale akker
+        </div>
+        `;
+    }
+}
+
+function updateGraph(){
+
+    const graph = document.getElementById("graph");
+    graph.innerHTML = "";
+
+    for(let i=0;i<6;i++){
+
+        const col = document.createElement("div");
+        col.className = "graph-col";
+
+        const bar = document.createElement("div");
+        bar.className = "graph-bar";
+
+        const value = history[i];
+
+        if(value === undefined){
+            bar.style.height = "4px";
+        }else{
+            bar.style.height = (value*1.8) + "px";
+        }
+
+        const label = document.createElement("div");
+        label.className = "graph-label";
+        label.innerText = "J" + (i+1);
+
+        col.appendChild(bar);
+        col.appendChild(label);
+
+        graph.appendChild(col);
+    }
+}
+
+function processYear(){
+
+    const crop = cropSelect.value;
+    const action = actionSelect.value;
+
+    let feedback = "";
+    let oogst = 0;
+
+    if(crop === "hoofgewas"){
+
+        bodemN -= 20;
+        bodemHealth -= 6;
+
+        feedback += `
+        <strong>Hoofdgewas:</strong>
+        een gewas zoals graan of aardappel gebruikt veel stikstof
+        uit de bodem voor groei en opbrengst.
+        `;
+    }
+
+    if(crop === "vlinder"){
+
+        bodemN += 10;
+        bodemHealth += 5;
+
+        feedback += `
+        <strong>Vlinderbloemigen:</strong>
+        Rhizobium-bacteriën in wortelknolletjes zetten stikstofgas (N₂)
+        uit de lucht om in bruikbare stikstof.
+        `;
+    }
+
+    if(crop === "gras"){
+
+        bodemHealth += 10;
+
+        feedback += `
+        <strong>Grassen/granen:</strong>
+        rogge bindt geen stikstof,
+        maar verbetert wel de bodemstructuur.
+        `;
+    }
+
+    if(crop === "niets"){
+
+        bodemN -= 10;
+        bodemHealth -= 12;
+
+        feedback += `
+        <strong>Geen begroeiing:</strong>
+        zonder planten spoelen voedingsstoffen makkelijker weg
+        en verslechtert de bodemstructuur.
+        `;
+    }
+
+    if(action === "oogst_rest"){
+
+        oogst = expectedYield();
+
+        bodemHealth += 4;
+
+        if(crop === "hoofgewas"){
+            bodemN -= 25;
+            bodemHealth += 2;
+        }
+
+        feedback += `
+        <br><br>
+        <strong>Oogsten + resten onderploegen:</strong>
+        de oogst wordt meegenomen,
+        maar stoppels en wortels blijven achter.
+        Deze resten vormen humus en leveren langzaam voedingsstoffen.
+        `;
+    }
+
+    if(action === "afvoeren"){
+
+        if(crop === "hoofgewas"){
+            oogst = expectedYield();
+        }
+
+        bodemN -= 10;
+        bodemHealth -= 8;
+
+        feedback += `
+        <br><br>
+        <strong>Alles afvoeren:</strong>
+        biomassa en voedingsstoffen verlaten het systeem.
+        Daardoor blijft weinig organische stof achter.
+        `;
+    }
+
+    if(action === "volledig_onderploegen"){
+
+        oogst = 0;
+
+        bodemHealth += 15;
+
+        if(crop === "hoofgewas"){
+            bodemN += 5;
+        }
+
+        if(crop === "vlinder"){
+            bodemN += 35;
+            bodemHealth += 5;
+        }
+
+        if(crop === "gras"){
+            bodemN += 5;
+            bodemHealth += 10;
+        }
+
+        feedback += `
+        <br><br>
+        <strong>Volledig onderploegen:</strong>
+        het hele gewas blijft op het land.
+        Organische stof wordt omgezet in humus,
+        waardoor voedingsstoffen langzaam vrijkomen.
+        `;
+    }
+
+    if(action === "niets"){
+
+        bodemN -= 5;
+        bodemHealth -= 8;
+
+        feedback += `
+        <br><br>
+        <strong>Geen beheer:</strong>
+        de bodem krijgt weinig nieuwe organische stof
+        en voedingsstoffen kunnen verloren gaan.
+        `;
+    }
+
+    bodemN = clamp(bodemN,0,150);
+    bodemHealth = clamp(bodemHealth,0,150);
+
+    history.push(oogst);
+
+    document.getElementById("feedback").innerHTML = `
+        <strong>Resultaat jaar ${year}</strong><br><br>
+        Oogst: ${oogst}%<br>
+        Bodem-N: ${Math.round(bodemN)}<br>
+        Bodemgezondheid: ${Math.round(bodemHealth)}%<br><br>
+        ${feedback}
+    `;
+
+    updateMeters();
+    updateGraph();
+
+    year++;
+
+    if(year > 6){
+        endGame();
+    }else{
+        document.getElementById("yearBox").innerText =
+            `Jaar ${year} van 6`;
+    }
+}
+
+function endGame(){
+
+    document.getElementById("playBtn").disabled = true;
+
+    const oogstJaren = history.filter(v => v > 0);
+
+    const gemiddelde =
+        oogstJaren.length > 0
+        ? Math.round(
+            oogstJaren.reduce((a,b)=>a+b,0)/oogstJaren.length
+        )
+        : 0;
+
+    const beste = Math.max(...history);
+
+    document.getElementById("summary").classList.remove("hidden");
+
+    document.getElementById("summary").innerHTML = `
+        <h2>Samenvatting</h2>
+
+        <p><strong>Gemiddelde oogst:</strong> ${gemiddelde}%</p>
+        <p><strong>Beste oogst:</strong> ${beste}%</p>
+        <p><strong>Jaren met oogst:</strong> ${oogstJaren.length}</p>
+        <p><strong>Eindwaarde bodem-N:</strong> ${Math.round(bodemN)}</p>
+
+        <button onclick="restartGame()">
+            Opnieuw beginnen
+        </button>
+    `;
+}
+
+function restartGame(){
+
+    year = 1;
+    bodemN = 100;
+    bodemHealth = 100;
+    history = [];
+
+    document.getElementById("playBtn").disabled = false;
+
+    document.getElementById("summary").classList.add("hidden");
+
+    document.getElementById("yearBox").innerText =
+        "Jaar 1 van 6";
+
+    document.getElementById("feedback").innerHTML =
+        "Kies een teelt en een eindactie.";
+
+    updateMeters();
+    updateGraph();
+    updateActionVisibility();
+}
+
+document.getElementById("playBtn")
+    .addEventListener("click",processYear);
+
+updateActionVisibility();
+updateMeters();
+updateGraph();
+
+</script>
+
+</body>
+</html>
